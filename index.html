@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LANDSAFE NER - Landslide Hazard Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent-blue: #38bdf8;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+        header p {
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.8rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .slider-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .slider-value {
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #334155;
+            outline: none;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        /* Result Panel */
+        .risk-gauge-box {
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.6);
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .risk-score {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin: 0.5rem 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.4rem 1.2rem;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-green { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+        .badge-yellow { background: rgba(234, 179, 8, 0.2); color: #fde047; border: 1px solid #eab308; }
+        .badge-orange { background: rgba(249, 115, 22, 0.2); color: #fb923c; border: 1px solid #f97316; }
+        .badge-red { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-title {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+        }
+
+        .metric-val {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .reasons-list {
+            list-style: none;
+        }
+
+        .reasons-list li {
+            font-size: 0.88rem;
+            padding: 0.5rem 0.8rem;
+            margin-bottom: 0.5rem;
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 3px solid #ef4444;
+            border-radius: 4px;
+            color: #fca5a5;
+        }
+
+        .status-indicator {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        .dot {
+            height: 8px;
+            width: 8px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>LANDSAFE NER</h1>
+        <p>Landslide Hazard Mathematical Prediction Engine — Live Dashboard</p>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Input Parameters Sliders -->
+        <div class="card">
+            <h2>⚙️ Environmental Parameters</h2>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Rainfall Intensity</span>
+                    <span class="slider-value"><span id="val-rain">180</span> mm/hr</span>
+                </div>
+                <input type="range" id="input-rain" min="0" max="300" value="180">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Soil Moisture Saturation</span>
+                    <span class="slider-value"><span id="val-moisture">72</span>%</span>
+                </div>
+                <input type="range" id="input-moisture" min="0" max="100" value="72">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Terrain Slope Angle</span>
+                    <span class="slider-value"><span id="val-slope">38</span>°</span>
+                </div>
+                <input type="range" id="input-slope" min="0" max="60" value="38">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Elevation</span>
+                    <span class="slider-value"><span id="val-elev">1200</span> m</span>
+                </div>
+                <input type="range" id="input-elev" min="0" max="3000" value="1200" step="50">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Historical Landslide Events</span>
+                    <span class="slider-value"><span id="val-hist">8</span></span>
+                </div>
+                <input type="range" id="input-hist" min="0" max="20" value="8">
+            </div>
+        </div>
+
+        <!-- Output Risk Assessment -->
+        <div class="card">
+            <h2>📊 Real-time Risk Assessment</h2>
+
+            <div class="risk-gauge-box">
+                <div>Risk Score</div>
+                <div class="risk-score" id="risk-score">--</div>
+                <div id="risk-badge" class="badge badge-green">CONNECTING...</div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-title">Factor of Safety (FS)</div>
+                    <div class="metric-val" id="metric-fs">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Monte Carlo Failure %</div>
+                    <div class="metric-val" id="metric-mc">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Temporal Probability (Pt)</div>
+                    <div class="metric-val" id="metric-pt">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Spatial Prob / FR</div>
+                    <div class="metric-val" id="metric-ps">--</div>
+                </div>
+            </div>
+
+            <h3 style="font-size: 0.95rem; margin-bottom: 0.8rem; color: var(--text-secondary);">Critical Risk Factors</h3>
+            <ul class="reasons-list" id="reasons-list">
+                <li style="border-left-color: #94a3b8; color: #94a3b8; background: rgba(255,255,255,0.05)">Calculating risk factors...</li>
+            </ul>
+
+            <div class="status-indicator">
+                <span class="dot" id="status-dot"></span> Backend API: <span id="status-text">Connecting to http://localhost:8000</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api/analyze';
+
+        const sliders = ['rain', 'moisture', 'slope', 'elev', 'hist'];
+
+        sliders.forEach(id => {
+            const input = document.getElementById(`input-${id}`);
+            const valSpan = document.getElementById(`val-${id}`);
+            input.addEventListener('input', (e) => {
+                valSpan.innerText = e.target.value;
+                calculateRisk();
+            });
+        });
+
+        async function calculateRisk() {
+            const payload = {
+                rainfall: parseFloat(document.getElementById('input-rain').value),
+                soil_moisture: parseFloat(document.getElementById('input-moisture').value),
+                slope: parseFloat(document.getElementById('input-slope').value),
+                elevation: parseFloat(document.getElementById('input-elev').value),
+                historical_landslides: parseFloat(document.getElementById('input-hist').value)
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error("API response not OK");
+
+                const res = await response.json();
+                updateUI(res);
+                document.getElementById('status-dot').style.backgroundColor = '#22c55e';
+                document.getElementById('status-text').innerText = 'Connected (http://localhost:8000)';
+            } catch (err) {
+                console.error("Fetch error:", err);
+                document.getElementById('status-dot').style.backgroundColor = '#ef4444';
+                document.getElementById('status-text').innerText = 'API Offline (Check python app.py)';
+            }
+        }
+
+        function updateUI(res) {
+            document.getElementById('risk-score').innerText = `${res.risk_score}/100`;
+
+            const badge = document.getElementById('risk-badge');
+            badge.innerText = `${res.risk_level}`;
+            badge.className = 'badge';
+
+            if (res.badge_color === 'red') badge.classList.add('badge-red');
+            else if (res.badge_color === 'orange') badge.classList.add('badge-orange');
+            else if (res.badge_color === 'yellow') badge.classList.add('badge-yellow');
+            else badge.classList.add('badge-green');
+
+            const m = res.engineering_metrics;
+            document.getElementById('metric-fs').innerText = m.factor_of_safety_fs;
+            document.getElementById('metric-mc').innerText = `${m.monte_carlo_failure_pct}%`;
+            document.getElementById('metric-pt').innerText = `${m.poisson_temporal_prob_pct}%`;
+            document.getElementById('metric-ps').innerText = `${m.spatial_prob_ps} (FR: ${m.frequency_ratio})`;
+
+            const list = document.getElementById('reasons-list');
+            list.innerHTML = '';
+            if (res.reasons.length === 0) {
+                list.innerHTML = '<li style="border-left-color: #22c55e; color: #4ade80; background: rgba(34, 197, 94, 0.1)">✅ No critical risk triggers detected. Terrain is stable.</li>';
+            } else {
+                res.reasons.forEach(r => {
+                    const li = document.createElement('li');
+                    li.innerText = `⚠️ ${r}`;
+                    list.appendChild(li);
+                });
+            }
+        }
+
+        // Initial calculation on page load
+        calculateRisk();
+    </script>
+</body>
+</html>
