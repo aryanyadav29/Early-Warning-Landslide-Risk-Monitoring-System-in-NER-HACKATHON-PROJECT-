@@ -1,4 +1,4 @@
-# 🌧️ AI-Based Early Warning & Landslide Risk Monitoring System
+# 🌧️Early Warning & Landslide Risk Monitoring System
 
 ## SIH2026 — SIH26001
 
